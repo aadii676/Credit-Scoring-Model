@@ -38,9 +38,6 @@ os.makedirs(IMAGES_DIR, exist_ok=True)
 
 
 def main():
-    # ------------------------------------------------------------------
-    # 1. Load data
-    # ------------------------------------------------------------------
     df, using_synthetic = load_data(DATA_PATH)
     if using_synthetic:
         print("NOTE: training on synthetic demo data. Place the real Kaggle")
@@ -53,9 +50,6 @@ def main():
     print("\nTarget class distribution:")
     print(df[TARGET_COL].value_counts())
 
-    # ------------------------------------------------------------------
-    # 2. EDA plots
-    # ------------------------------------------------------------------
     plt.figure(figsize=(5, 4))
     sns.countplot(x=TARGET_COL, hue=TARGET_COL, data=df,
                   order=df[TARGET_COL].value_counts().index,
@@ -73,9 +67,7 @@ def main():
     plt.savefig(f"{IMAGES_DIR}/correlation_heatmap.png")
     plt.close()
 
-    # ------------------------------------------------------------------
-    # 3. Preprocessing: encode categoricals, scale, split
-    # ------------------------------------------------------------------
+   
     df_encoded = df.copy()
     encoders = {}
     for col in CATEGORICAL_COLS:
@@ -97,9 +89,7 @@ def main():
     X_train_scaled = scaler.fit_transform(X_train)
     X_test_scaled = scaler.transform(X_test)
 
-    # ------------------------------------------------------------------
-    # 4. Train models
-    # ------------------------------------------------------------------
+   
     models = {
         "Logistic Regression": LogisticRegression(max_iter=2000, random_state=RANDOM_STATE),
         "Decision Tree": DecisionTreeClassifier(random_state=RANDOM_STATE, max_depth=8),
@@ -130,9 +120,7 @@ def main():
     print("\nModel comparison:")
     print(results_df.to_string(index=False))
 
-    # ------------------------------------------------------------------
-    # 5. Comparison chart
-    # ------------------------------------------------------------------
+   
     results_melt = results_df.melt(id_vars="Model",
                                     value_vars=["Accuracy", "Precision", "Recall", "F1", "ROC-AUC"],
                                     var_name="Metric", value_name="Score")
@@ -145,9 +133,7 @@ def main():
     plt.savefig(f"{IMAGES_DIR}/model_comparison.png")
     plt.close()
 
-    # ------------------------------------------------------------------
-    # 6. Confusion matrix for best model
-    # ------------------------------------------------------------------
+   
     best_name = results_df.iloc[0]["Model"]
     best_model = fitted_models[best_name]
 
@@ -163,9 +149,7 @@ def main():
     plt.savefig(f"{IMAGES_DIR}/confusion_matrix.png")
     plt.close()
 
-    # ------------------------------------------------------------------
-    # 7. Feature importance (Random Forest)
-    # ------------------------------------------------------------------
+   
     importances = pd.Series(fitted_models["Random Forest"].feature_importances_,
                              index=X.columns).sort_values(ascending=False)
     plt.figure(figsize=(8, 6))
@@ -177,9 +161,7 @@ def main():
     plt.savefig(f"{IMAGES_DIR}/feature_importance.png")
     plt.close()
 
-    # ------------------------------------------------------------------
-    # 8. Save best model + scaler + encoders
-    # ------------------------------------------------------------------
+    
     joblib.dump(best_model, f"{MODELS_DIR}/best_credit_score_model.joblib")
     joblib.dump(scaler, f"{MODELS_DIR}/scaler.joblib")
     joblib.dump(encoders, f"{MODELS_DIR}/feature_encoders.joblib")
