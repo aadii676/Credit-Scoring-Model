@@ -13,13 +13,6 @@ attributes, classify their credit score category.
 Built around the schema of Kaggle's **"Credit Score Classification"**
 dataset (income, debts, payment history, credit history, etc.).
 
-This script looks for `data/credit_score_data.csv`:
-- **If you have the real file:** download it from Kaggle, save it as
-  `data/credit_score_data.csv`, and re-run.
-- **If it's missing:** the script auto-generates a schema-matched
-  synthetic dataset (2,000 rows) so the whole pipeline still runs
-  end-to-end. Swap in the real file before drawing real conclusions.
-
 Key columns: `Age, Occupation, Annual_Income, Monthly_Inhand_Salary,
 Num_Bank_Accounts, Num_Credit_Card, Interest_Rate, Num_of_Loan,
 Delay_from_due_date, Num_of_Delayed_Payment, Changed_Credit_Limit,
@@ -142,8 +135,12 @@ joblib
 
 ---
 ## 👨‍💻 Author
+Aadya 
 Built as a machine learning practice project on creditworthiness
 prediction from structured financial data.
+CodeAlpha Internship
+
+
 
 ---
 ## 📄 License
