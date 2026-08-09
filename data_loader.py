@@ -14,20 +14,19 @@ import pandas as pd
 
 RANDOM_STATE = 42
 
-# Columns that are identifiers / free text, not predictive features.
+
 DROP_COLS = ["ID", "Customer_ID", "Month", "Name", "SSN", "Type_of_Loan"]
 
 CATEGORICAL_COLS = ["Occupation", "Credit_Mix", "Payment_of_Min_Amount", "Payment_Behaviour"]
 TARGET_COL = "Credit_Score"
 
-# Columns known to arrive as text with stray characters in the raw Kaggle file
+
 DIRTY_NUMERIC_COLS = [
     "Age", "Annual_Income", "Num_of_Loan", "Num_of_Delayed_Payment",
     "Outstanding_Debt", "Amount_invested_monthly", "Monthly_Balance",
     "Changed_Credit_Limit",
 ]
 
-# Values used as "missing" placeholders in the raw Kaggle file
 PLACEHOLDER_VALUES = {"_______", "!@9#%8", "#F%$D@*&8", "_", "", "nan", "NaN", "Unknown"}
 
 
@@ -36,7 +35,7 @@ def _clean_numeric_series(s: pd.Series) -> pd.Series:
     from a text column and converts it to numeric, coercing anything
     unparseable to NaN."""
     s = s.astype(str).str.strip()
-    s = s.str.replace(r"[^0-9\.\-]", "", regex=True)  # keep digits, dot, minus
+    s = s.str.replace(r"[^0-9\.\-]", "", regex=True) 
     s = s.replace("", np.nan)
     return pd.to_numeric(s, errors="coerce")
 
@@ -53,7 +52,7 @@ def _parse_credit_history_age(s: pd.Series) -> pd.Series:
         if match:
             years, months = int(match.group(1)), int(match.group(2))
             return years * 12 + months
-        # already just a number as text
+      
         try:
             return float(val)
         except ValueError:
@@ -67,26 +66,23 @@ def clean_raw_kaggle_data(df: pd.DataFrame) -> pd.DataFrame:
     don't need it)."""
     df = df.copy()
 
-    # Drop identifier / free-text columns that aren't predictive
+ 
     df = df.drop(columns=[c for c in DROP_COLS if c in df.columns])
 
-    # Replace known placeholder junk with NaN across all object columns
+  
     obj_cols = df.select_dtypes(include="object").columns
     for col in obj_cols:
         df[col] = df[col].apply(
             lambda v: np.nan if isinstance(v, str) and v.strip() in PLACEHOLDER_VALUES else v)
 
-    # Fix numeric columns stored as messy text
     for col in DIRTY_NUMERIC_COLS:
         if col in df.columns and not pd.api.types.is_numeric_dtype(df[col]):
             df[col] = _clean_numeric_series(df[col])
 
-    # Credit_History_Age: "X Years and Y Months" -> total months
     if "Credit_History_Age" in df.columns:
         df["Credit_History_Age_Months"] = _parse_credit_history_age(df["Credit_History_Age"])
         df = df.drop(columns=["Credit_History_Age"])
 
-    # Clip implausible outliers that the messiness leaves behind
     if "Age" in df.columns:
         df.loc[(df["Age"] < 14) | (df["Age"] > 100), "Age"] = np.nan
     if "Num_Bank_Accounts" in df.columns:
@@ -96,11 +92,9 @@ def clean_raw_kaggle_data(df: pd.DataFrame) -> pd.DataFrame:
     if "Num_of_Delayed_Payment" in df.columns:
         df.loc[(df["Num_of_Delayed_Payment"] < 0) | (df["Num_of_Delayed_Payment"] > 50), "Num_of_Delayed_Payment"] = np.nan
 
-    # Drop rows with no target label at all
     if TARGET_COL in df.columns:
         df = df.dropna(subset=[TARGET_COL])
 
-    # Fill remaining missing values: numeric -> median, categorical -> mode
     for col in df.columns:
         if col == TARGET_COL:
             continue
@@ -193,8 +187,6 @@ def load_data(data_path="data/credit_score_data.csv"):
     synthetic data. Returns (dataframe, using_synthetic: bool)."""
     if os.path.exists(data_path):
         raw = pd.read_csv(data_path, low_memory=False, encoding="utf-8-sig")
-        # Strip stray whitespace / BOM characters from column names so
-        # exact-name matching (DROP_COLS, TARGET_COL, etc.) works reliably.
         raw.columns = [str(c).strip().lstrip("\ufeff") for c in raw.columns]
         if TARGET_COL not in raw.columns:
             raise ValueError(
@@ -203,9 +195,6 @@ def load_data(data_path="data/credit_score_data.csv"):
                 "(test.csv has no labels)."
             )
         df = clean_raw_kaggle_data(raw)
-        # Safety net: drop any leftover non-numeric columns the cleaning
-        # step didn't explicitly handle (e.g. an unexpected ID-like column),
-        # rather than letting them silently crash the scaler later.
         feature_cols = [c for c in df.columns if c != TARGET_COL]
         for col in feature_cols:
             if col not in CATEGORICAL_COLS and not pd.api.types.is_numeric_dtype(df[col]):
